@@ -1,6 +1,6 @@
 {
   "name": "dsh-slider-fusion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reasoning-effort slider for DeepSeek Harness with an energy background (nebula + star dust) that intensifies with the thinking level.",
   "type": "module",
   "main": "lib/index.js",
