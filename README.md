@@ -1,65 +1,71 @@
 # dsh-slider-fusion
 
-推理强度滑条（reasoning effort slider）的**加强版**：在 [dsh-reasoning-effort](https://github.com/deepseek-ai) 的功能之上，叠加了 [dsh-codex-effort-slider](https://github.com/deepseek-ai) 的能量背景——拖动档位时下方的充能条会随强度点亮星云与星尘，越高越快、外发光越重。
+给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的推理强度加一条会「充能」的滑条。
 
-> ⚠️ 本项目由构建产物直接改造而来（不含 `src/`），以 `lib/` 里的编译文件为源码。改造自 DeepSeek Harness 官方的 reasoning-effort 与 codex-effort-slider，原作品版权归原作者所有。
+拖动档位时，滑条下方的能量背景会随强度变亮：档位越高，扫光越快、外发光越重，`max` 档还会缓慢呼吸。
 
-## 它长什么样
+![demo](https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
-- 输入框右下角的模型选择器下方多一条**充能滑条**，按当前模型的推理档位（`off → minimal → low → medium → high → xhigh → max`）取值。
-- 档位越高：填充色的**扫光速度**越快、**外发光**（glow）越重，`max` 档带一层缓慢的呼吸脉冲。
-- 粒子是**干净圆点**，靠速度表现冲击力，**不做拖尾/长条**——这是刻意的设计取舍。
-- 档位之间必须肉眼可辨：不会出现「high 和 max 只差一点点」的情况。
+## 特性
+
+- 直接替换输入框右下角的推理强度选择器，档位来自当前模型的 `reasoning` 配置
+- 强度与视觉一一对应：越高越快、外发光越重，相邻档位肉眼可辨
+- 粒子是干净圆点，**不做拖尾**——靠速度表现冲击力
+- 零配置，跟随 provider/model 的推理档位，不额外存状态
 
 ## 安装
 
-DeepSeek Harness（桌面版 / `dsh web`）通过 profile 的 `dsh.profile.bundles` 挂载插件：
+```bash
+dsh plugin add dsh-slider-fusion
+```
+
+本地开发：
 
 ```bash
-# 从本地目录挂载（开发态）
-dsh plugin add link:/path/to/dsh-slider-fusion --profile desktop
+dsh plugin add link:/path/to/dsh-slider-fusion
 ```
 
-或直接把目录放进 `node_modules` 并在 profile 的 `package.json` 里加入：
+装好后刷新页面（Ctrl+R）即可，不用重启。
 
-```json
-{
-  "dependencies": { "dsh-slider-fusion": "link:/path/to/dsh-slider-fusion" },
-  "dsh": { "profile": { "bundles": ["...", "dsh-slider-fusion"] } }
-}
-```
+## 使用
 
-装好后刷新页面（Ctrl+R）即可生效，无需重启。
+滑条出现在模型选择器下方，点一格或拖动即可切换推理强度，改完立即生效。
 
-## 配置
+档位顺序（低 → 高）：`off → minimal → low → medium → high → xhigh → max`，只显示当前模型实际支持的档位。
 
-插件自身没有设置项，档位与标签全部跟随 Harness 里 provider/model 的 `reasoning` 配置：
+## 档位从哪来
+
+按下面的优先级取值，插件自己不定义档位：
+
+1. 模型级 `efforts`
+2. provider 级 `efforts`
+3. provider API 的协议默认值
 
 ```yaml
 - id: llm-pi-ai
   config:
     providers:
       your-provider:
-        efforts: { low: low, medium: medium, high: high, xhigh: xhigh, max: max }
+        efforts: { low: low, medium: medium, high: high }
         models:
           your-model:
-            efforts: { high: high }   # 单模型覆盖
+            efforts: { high: high }
 ```
 
-参数覆盖优先级：模型级 `efforts` > provider 级 `efforts` > provider API 的协议默认值。
+## 与 dsh-ntr 共存
 
-## ACP 桥（实验特性）
+装 [dsh-ntr](https://github.com) 并切到 NTR 模式时，滑条会自动改用该 agent 的模型与思考档位，UI 保持一致。不用 NTR 不会触发。
 
-配合 [dsh-ntr](https://github.com) 使用时（NTR 模式 = 由外部 ACP agent 接单），本插件会把座位让给 ACP 分支：它读取 `html[data-ntr-acp]` 标记，用 NTR 暴露的**代理源 / 模型 / 思考档位**渲染与原生完全相同的滑条 UI，提交走 `session/chat-model-set` 与 `session/chat-effort-set`。
-
-- 需要 **dsh-ntr** 在场，单独装本插件不会出现 ACP 分支。
-- 与 dsh-ntr 的让座握手基于 `globalThis.__dshModelSeatRenderer`，两边版本不匹配时可能回落到原生选择器。
-- 这段是本地补丁性质，**未经上游审核**，标记为实验特性；不用 NTR 的话它不会触发。
+> 这一段是实验特性，依赖 dsh-ntr 的座位让渡协议；两边版本不匹配时可能回落到原生选择器。
 
 ## 兼容性
 
-- 开发/验证环境：DeepSeek Harness 0.2.2-rc.3（desktop profile）。
-- `lib/` 为预编译产物，用 `node --check` 校验语法，不依赖构建步骤。
+- 验证环境：DeepSeek Harness 0.2.2-rc.3（desktop profile）
+- `lib/` 是预编译产物，无构建步骤
+
+## 致谢
+
+改造自 DeepSeek Harness 自带的 reasoning-effort 与 codex-effort-slider，原作品版权归原作者所有。
 
 ## License
 
